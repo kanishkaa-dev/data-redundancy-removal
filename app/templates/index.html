@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Redundancy Removal System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #172033;
+      --border: #25324b;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #1e293b; }
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.danger {
+      border-color: #7f1d1d;
+      color: #fca5a5;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+    }
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .result-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      font-size: 0.86rem;
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .badge-UNIQUE { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+    .badge-FALSE_POSITIVE { background: rgba(20,184,166,0.16); color: #2dd4bf; border: 1px solid rgba(20,184,166,0.4); }
+    .badge-REDUNDANT_EXACT { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-REDUNDANT_NEAR { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-INVALID { background: rgba(148,163,184,0.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.4); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn.active {
+      background: #1e293b;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--muted); }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .presets button {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Data Redundancy Removal System</h1>
+        <p class="subtitle">Real-time validation, Redundant vs. False-Positive classification, and verified cloud DB ingestion</p>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="runDemo()">Run Demo Scenario</button>
+        <button onclick="runScrub()">Scrub Existing Redundancies</button>
+        <button class="danger" onclick="resetDb()">Reset Database</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpis">
+      <div class="kpi"><div class="kpi-label">Verified Cloud Records</div><div class="kpi-value" id="k-verified">0</div></div>
+      <div class="kpi"><div class="kpi-label">Total Validations</div><div class="kpi-value" id="k-total">0</div></div>
+      <div class="kpi"><div class="kpi-label">Redundant Blocked</div><div class="kpi-value" id="k-redundant" style="color:#f87171">0</div></div>
+      <div class="kpi"><div class="kpi-label">False Positives Rescued</div><div class="kpi-value" id="k-fp" style="color:#2dd4bf">0</div></div>
+      <div class="kpi"><div class="kpi-label">Redundancy Rate</div><div class="kpi-value" id="k-rate">0%</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Latency</div><div class="kpi-value" id="k-latency">0 ms</div></div>
+    </section>
+
+    <div class="main-grid">
+      <section class="card">
+        <h2>Validate &amp; Ingest Data</h2>
+        <div class="presets">
+          <button type="button" onclick="fillPreset('unique')">Unique</button>
+          <button type="button" onclick="fillPreset('exact')">Exact Dup</button>
+          <button type="button" onclick="fillPreset('near')">Near Dup</button>
+          <button type="button" onclick="fillPreset('fp')">False Positive</button>
+        </div>
+        <form id="ingest-form" onsubmit="submitRecord(event)">
+          <div class="field">
+            <label for="full_name">Full Name / Entity Title *</label>
+            <input id="full_name" required placeholder="e.g. Alice Johnson" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" placeholder="alice@cloudcorp.io" />
+            </div>
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input id="phone" placeholder="+1 555-234-5678" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="external_id">External ID</label>
+              <input id="external_id" placeholder="USR-101" />
+            </div>
+            <div class="field">
+              <label for="category">Category</label>
+              <input id="category" value="customer" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="payload_text">Payload / Description</label>
+            <textarea id="payload_text" rows="3" placeholder="Enterprise analytics subscription tier A"></textarea>
+          </div>
+          <button type="submit" class="primary" style="width:100%">Validate &amp; Append to Cloud DB</button>
+        </form>
+
+        <div id="result-box" class="result-box"></div>
+      </section>
+
+      <section class="card">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-records" onclick="switchTab('records')">Verified Cloud Database</button>
+          <button class="tab-btn" id="tab-logs" onclick="switchTab('logs')">Validation Audit Log</button>
+        </div>
+
+        <div id="view-records" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Entity / Name</th>
+                <th>Identifiers</th>
+                <th>Category</th>
+                <th>Class</th>
+                <th>Hash</th>
+              </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+
+        <div id="view-logs" class="table-wrap" style="display:none">
+          <table>
+            <thead>
+              <tr>
+                <th>Log #</th>
+                <th>Incoming Data</th>
+                <th>Classification</th>
+                <th>Action</th>
+                <th>Sim</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      unique: {
+        full_name: "Elena Rostova",
+        email: "elena.rostova@orbital.ai",
+        phone: "+1 555-309-1122",
+        external_id: "USR-301",
+        category: "customer",
+        payload_text: "Telemetry ingestion pipeline standard plan"
+      },
+      exact: {
+        full_name: "Alice Johnson",
+        email: "alice.johnson@cloudcorp.io",
+        phone: "+1 (555) 234-5678",
+        external_id: "USR-101",
+        category: "customer",
+        payload_text: "Enterprise analytics subscription tier A"
+      },
+      near: {
+        full_name: "  alice   johnson ",
+        email: "",
+        phone: "555-234-5678",
+        external_id: "",
+        category: "customer",
+        payload_text: "Enterprise analytics subscription tier A!"
+      },
+      fp: {
+        full_name: "Alice Johnson",
+        email: "alice.j.west@cloudcorp.io",
+        phone: "+1 (555) 987-6543",
+        external_id: "USR-204",
+        category: "customer",
+        payload_text: "Enterprise analytics subscription tier A"
+      }
+    };
+
+    function fillPreset(key) {
+      const p = PRESETS[key];
+      document.getElementById("full_name").value = p.full_name;
+      document.getElementById("email").value = p.email;
+      document.getElementById("phone").value = p.phone;
+      document.getElementById("external_id").value = p.external_id;
+      document.getElementById("category").value = p.category;
+      document.getElementById("payload_text").value = p.payload_text;
+    }
+
+    function switchTab(tab) {
+      const recView = document.getElementById("view-records");
+      const logView = document.getElementById("view-logs");
+      const recBtn = document.getElementById("tab-records");
+      const logBtn = document.getElementById("tab-logs");
+      if (tab === "records") {
+        recView.style.display = "block";
+        logView.style.display = "none";
+        recBtn.classList.add("active");
+        logBtn.classList.remove("active");
+      } else {
+        recView.style.display = "none";
+        logView.style.display = "block";
+        recBtn.classList.remove("active");
+        logBtn.classList.add("active");
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function refreshState() {
+      const res = await fetch("/api/state");
+      const data = await res.json();
+      const m = data.metrics;
+      document.getElementById("k-verified").textContent = m.verified_records_count;
+      document.getElementById("k-total").textContent = m.total_validations;
+      document.getElementById("k-redundant").textContent = m.total_redundant_caught;
+      document.getElementById("k-fp").textContent = m.false_positives_rescued;
+      document.getElementById("k-rate").textContent = m.redundancy_rate_percent + "%";
+      document.getElementById("k-latency").textContent = m.avg_validation_latency_ms + " ms";
+
+      const recBody = document.getElementById("records-body");
+      recBody.innerHTML = data.records.map(r => `
+        <tr>
+          <td>#${r.id}</td>
+          <td><strong>${escapeHtml(r.full_name)}</strong><br><span class="mono">${escapeHtml(r.payload_text)}</span></td>
+          <td>${escapeHtml(r.email || "-")}<br><span class="mono">${escapeHtml(r.phone || "-")} | ${escapeHtml(r.external_id || "-")}</span></td>
+          <td>${escapeHtml(r.category)}</td>
+          <td><span class="badge badge-${escapeHtml(r.classification)}">${escapeHtml(r.classification)}</span></td>
+          <td class="mono">${escapeHtml(r.content_hash.slice(0, 12))}...</td>
+        </tr>
+      `).join("") || '<tr><td colspan="6" style="color:var(--muted)">No verified records yet. Click "Run Demo Scenario" or submit a record.</td></tr>';
+
+      const logBody = document.getElementById("logs-body");
+      logBody.innerHTML = data.logs.map(l => `
+        <tr>
+          <td>#${l.id}</td>
+          <td>${escapeHtml(l.incoming_summary)}</td>
+          <td><span class="badge badge-${escapeHtml(l.classification)}">${escapeHtml(l.classification)}</span></td>
+          <td><strong>${escapeHtml(l.action_taken)}</strong></td>
+          <td>${Math.round(l.similarity_score * 100)}%</td>
+          <td>${escapeHtml(l.reason)}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="6" style="color:var(--muted)">No validation logs yet.</td></tr>';
+    }
+
+    async function submitRecord(e) {
+      e.preventDefault();
+      const payload = {
+        full_name: document.getElementById("full_name").value,
+        email: document.getElementById("email").value,
+        phone: document.getElementById("phone").value,
+        external_id: document.getElementById("external_id").value,
+        category: document.getElementById("category").value,
+        payload_text: document.getElementById("payload_text").value,
+        source: "web-ui"
+      };
+      const res = await fetch("/api/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      const box = document.getElementById("result-box");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="badge badge-${escapeHtml(out.classification)}">${escapeHtml(out.classification)}</span>
+          <strong>Action: ${escapeHtml(out.action_taken)} (${Math.round(out.similarity_score * 100)}% sim)</strong>
+        </div>
+        <div>${escapeHtml(out.reason)}</div>
+      `;
+      await refreshState();
+    }
+
+    async function runDemo() {
+      await fetch("/api/demo", { method: "POST" });
+      await refreshState();
+    }
+
+    async function runScrub() {
+      const res = await fetch("/api/deduplicate", { method: "POST" });
+      const report = await res.json();
+      const box = document.getElementById("result-box");
+      box.style.display = "block";
+      box.innerHTML = `<strong>Scrub Complete:</strong> Scanned ${report.scanned_count} records, kept ${report.kept_count}, removed ${report.removed_count} redundant entries.`;
+      await refreshState();
+    }
+
+    async function resetDb() {
+      await fetch("/api/reset", { method: "POST" });
+      document.getElementById("result-box").style.display = "none";
+      await refreshState();
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Local SQLite database & runtime artifacts
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment variables / secrets
+.env
